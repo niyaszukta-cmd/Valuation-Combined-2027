@@ -30,7 +30,7 @@ st.set_page_config(
     page_title="NYZTrade Stock Valuation + Screener Professional dashboard",
     page_icon="🎯",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
 # ============================================================================
@@ -5191,26 +5191,8 @@ def main():
         '<span class="nz-tag">Stock screening and valuation for NSE and BSE</span></div>',
         unsafe_allow_html=True)
 
-    # Sidebar
-    with st.sidebar:
-        
-        # Mode selection
-        mode = st.selectbox(
-            "Tool",
-            MODE_OPTIONS,
-            format_func=plain_label,
-            key="mode_select"
-        )
+    mode = st.session_state["mode_select"]
 
-        with st.expander("Link settings"):
-            st.text_input(
-                "App Base URL (optional)",
-                key="app_base_url",
-                placeholder="https://your-app.streamlit.app",
-                help="Set this if the 'Valuation' links in the result tables should open "
-                     "as full URLs (e.g. in a new tab). Leave blank to use relative links."
-            )
-    
     # Mode-specific content
     if mode != "🏠 Home":
         st.button("← Back to home", type="primary", on_click=open_tool, args=("🏠 Home",))
@@ -5229,7 +5211,9 @@ def main():
             stock_count = len(get_stocks_by_category(industry))
             industry_options.append(f"{industry} ({stock_count} stocks)")
         
-        selected_industry_with_count = st.sidebar.selectbox("Select Industry", industry_options)
+        panel = st.container(border=True)
+        sc_a, sc_b, sc_c = panel.columns(3)
+        selected_industry_with_count = sc_a.selectbox("Select Industry", industry_options)
         selected_industry = selected_industry_with_count.split(" (")[0]  # Extract industry name
         
         # Strategy selection  
@@ -5240,7 +5224,7 @@ def main():
            
         ]
         
-        strategy_choice = st.sidebar.selectbox(
+        strategy_choice = sc_b.selectbox(
             "Screening Strategy",
             strategy_options,
             format_func=lambda x: x[1]
@@ -5250,10 +5234,10 @@ def main():
         strategy_name = strategy_choice[1]
         
         # Parameters
-        max_results = st.sidebar.slider("Max Results", 10, 100, 30)
+        max_results = sc_c.slider("Max Results", 10, 100, 30)
         
         # Run screener
-        if st.sidebar.button("Run screener", type="primary", use_container_width=True):
+        if panel.button("Run screener", type="primary", use_container_width=True):
             
             # Show industry info
             industry_stocks = get_stocks_by_category(selected_industry)
@@ -5368,7 +5352,7 @@ def main():
                     use_container_width=True
                 )
         else:
-            st.info("Choose an industry and strategy in the sidebar, then select Run screener.")
+            st.info("Choose an industry and strategy above, then select Run screener.")
     
     elif mode == "📅 Earnings + Value Screener":
         
@@ -5377,8 +5361,10 @@ def main():
                    "they sit in the earnings calendar. No breakout or momentum criteria.")
         
         # ---------------- Universe ----------------
-        st.sidebar.markdown("### 🌐 Universe")
-        universe_mode = st.sidebar.selectbox(
+        panel = st.container(border=True)
+        ev_a, ev_b, ev_c = panel.columns(3)
+        ev_a.markdown("### 🌐 Universe")
+        universe_mode = ev_a.selectbox(
             "Source", ["Preset Watchlist", "By Industry", "Custom Tickers"]
         )
         
@@ -5386,23 +5372,23 @@ def main():
         universe_label = ""
         
         if universe_mode == "Preset Watchlist":
-            preset = st.sidebar.selectbox("Watchlist", list(BREAKOUT_PRESET_UNIVERSES.keys()))
+            preset = ev_a.selectbox("Watchlist", list(BREAKOUT_PRESET_UNIVERSES.keys()))
             universe = {t: t.replace('.NS', '').replace('.BO', '') for t in BREAKOUT_PRESET_UNIVERSES[preset]}
             universe_label = preset
         
         elif universe_mode == "By Industry":
             ev_industries = sorted(get_all_categories())
             ev_options = [f"{ind} ({len(get_stocks_by_category(ind))} stocks)" for ind in ev_industries]
-            ev_selected = st.sidebar.selectbox("Industry", ev_options)
+            ev_selected = ev_a.selectbox("Industry", ev_options)
             ev_industry = ev_selected.split(" (")[0]
             universe = dict(get_stocks_by_category(ev_industry))
             universe_label = ev_industry
-            scan_cap = st.sidebar.slider("Max stocks to scan", 20, 600, 200, step=20)
+            scan_cap = ev_a.slider("Max stocks to scan", 20, 600, 200, step=20)
             if len(universe) > scan_cap:
                 universe = dict(list(universe.items())[:scan_cap])
         
         else:
-            custom_input = st.sidebar.text_area(
+            custom_input = ev_a.text_area(
                 "Tickers (comma or newline separated)",
                 placeholder="RELIANCE.NS, TCS.NS, HDFCBANK.NS",
                 height=120
@@ -5413,23 +5399,23 @@ def main():
             universe_label = "Custom List"
         
         # ---------------- The three criteria ----------------
-        st.sidebar.markdown("### 📈 52-Week High Proximity")
-        near_high_pct = st.sidebar.slider(
+        ev_a.markdown("### 📈 52-Week High Proximity")
+        near_high_pct = ev_a.slider(
             "Within % of 52W high", 0.5, 25.0, 5.0, 0.5,
             help="How close to the 52-week high the stock must be trading. "
                  "5% means the price is no more than 5% below its 52-week high."
         )
         
-        st.sidebar.markdown("### 💰 Valuation")
+        ev_a.markdown("### 💰 Valuation")
         
-        st.sidebar.checkbox(
+        ev_a.checkbox(
             "Industry P/E = peer average", value=True, key="use_peer_pe",
             help="Replaces the static benchmark table with the mean trailing P/E "
                  "of the stocks in that industry. Stocks with no P/E are excluded, "
                  "not counted as zero. Applies to every screen in the app."
         )
         if st.session_state.get("use_peer_pe"):
-            with st.sidebar.expander("Peer P/E settings"):
+            with ev_a.expander("Peer P/E settings"):
                 st.number_input("Max stocks sampled", 10, 300, 60, 10,
                                 key="peer_pe_sample",
                                 help="First run costs one cached call per stock.")
@@ -5441,14 +5427,14 @@ def main():
                                 key="peer_pe_min_n",
                                 help="Below this, the static benchmark is kept.")
         
-        min_upside = st.sidebar.slider(
+        min_upside = ev_a.slider(
             "Min Upside % vs Fair Value", 0, 100, 15, 5,
             help="Fair value uses the same model as the Industry Screener, so the "
                  "numbers reconcile between the two screens."
         )
         
-        st.sidebar.markdown("### 📅 Earnings Window")
-        earnings_choice = st.sidebar.selectbox(
+        ev_b.markdown("### 📅 Earnings Window")
+        earnings_choice = ev_b.selectbox(
             "Earnings filter", list(EARNINGS_MODES.keys()), index=0
         )
         earnings_mode = EARNINGS_MODES[earnings_choice]
@@ -5456,11 +5442,11 @@ def main():
         reported_days = 30
         upcoming_days = 30
         if earnings_mode in ("reported", "either"):
-            reported_days = st.sidebar.slider("Reported within last N days", 1, 90, 30, 1)
+            reported_days = ev_b.slider("Reported within last N days", 1, 90, 30, 1)
         if earnings_mode in ("upcoming", "either"):
-            upcoming_days = st.sidebar.slider("Due within next N days", 1, 90, 30, 1)
+            upcoming_days = ev_b.slider("Due within next N days", 1, 90, 30, 1)
         
-        with st.sidebar.expander("🔎 Earnings date sources"):
+        with ev_b.expander("🔎 Earnings date sources"):
             st.caption("Yahoo has no earnings dates for much of the NSE mid and "
                        "small cap universe. These fallbacks fill the gaps.")
             allow_estimate = st.checkbox(
@@ -5480,21 +5466,21 @@ def main():
                            "silently when hosted.")
         
         if earnings_mode == "upcoming":
-            st.sidebar.warning(
+            ev_b.warning(
                 "⚠️ Holding into an earnings date means holding gap risk. A gap "
                 "through your stop is an uncontrolled loss, not a controlled one."
             )
         
-        st.sidebar.markdown("### 🎚️ Basic Filters")
-        min_price = st.sidebar.number_input("Min Price (₹)", min_value=1.0, value=20.0, step=5.0)
-        min_avg_volume = st.sidebar.number_input("Min Avg Daily Volume", min_value=0,
+        ev_c.markdown("### 🎚️ Basic Filters")
+        min_price = ev_c.number_input("Min Price (₹)", min_value=1.0, value=20.0, step=5.0)
+        min_avg_volume = ev_c.number_input("Min Avg Daily Volume", min_value=0,
                                                  value=50000, step=10000)
-        max_results = st.sidebar.slider("Max Results", 10, 100, 40, key="ev_max_results")
-        max_valuation_calls = st.sidebar.slider(
+        max_results = ev_c.slider("Max Results", 10, 100, 40, key="ev_max_results")
+        max_valuation_calls = ev_c.slider(
             "Max stocks to value", 25, 300, 150, 25,
             help="Caps the per-ticker work after the 52-week high filter. Lower is faster."
         )
-        final_rank = st.sidebar.selectbox(
+        final_rank = ev_c.selectbox(
             "Rank results by",
             ["Upside %", "Closest to 52W High", "Earnings Soonest", "Best Surprise"]
         )
@@ -5558,7 +5544,7 @@ by a single depressed input like a trailing EPS that has since recovered.
                         f"high-P/E names. Consider lowering the 'Ignore P/E above' cap."
                     )
         
-        if st.sidebar.button("🔍 Run Screen", type="primary"):
+        if panel.button("🔍 Run Screen", type="primary"):
             if not universe:
                 st.warning("❌ No tickers in the selected universe.")
             else:
@@ -5716,11 +5702,13 @@ by a single depressed input like a trailing EPS that has since recovered.
         st.caption("Finds which industries the news flow is turning positive on, "
                    "then confirms it against price momentum to surface swing-trade candidates.")
 
-        st.sidebar.markdown("### 📰 Sentiment Settings")
+        panel = st.container(border=True)
+        ns_a, ns_b = panel.columns(2)
+
 
         all_inds = sorted(get_all_categories())
 
-        scope = st.sidebar.radio(
+        scope = ns_a.radio(
             "🌐 Scope",
             ["Quick Scan (popular industries)", "Choose Industries", "All Industries (slow)"]
         )
@@ -5739,9 +5727,9 @@ by a single depressed input like a trailing EPS that has since recovered.
             chosen = [i for i in POPULAR if i in all_inds]
             if not chosen:
                 chosen = all_inds[:15]
-            st.sidebar.caption(f"Scanning {len(chosen)} industries")
+            ns_a.caption(f"Scanning {len(chosen)} industries")
         elif scope == "Choose Industries":
-            chosen = st.sidebar.multiselect(
+            chosen = ns_a.multiselect(
                 "Select Industries",
                 all_inds,
                 default=all_inds[:8],
@@ -5749,29 +5737,29 @@ by a single depressed input like a trailing EPS that has since recovered.
             )
         else:
             chosen = all_inds
-            st.sidebar.warning(
+            ns_a.warning(
                 f"⚠️ {len(all_inds)} industries selected. This makes a lot of news "
                 f"requests and can take several minutes — and may hit Yahoo rate limits."
             )
 
-        stocks_per_industry = st.sidebar.slider(
+        stocks_per_industry = ns_a.slider(
             "Stocks sampled per industry", 2, 15, 5,
             help="More stocks = more reliable industry read, but a slower scan"
         )
-        lookback_days = st.sidebar.slider("News lookback (days)", 1, 21, 7)
-        max_articles = st.sidebar.slider("Max articles per stock", 3, 20, 8)
-        half_life = st.sidebar.slider(
+        lookback_days = ns_b.slider("News lookback (days)", 1, 21, 7)
+        max_articles = ns_b.slider("Max articles per stock", 3, 20, 8)
+        half_life = ns_b.slider(
             "Recency half-life (hours)", 6, 168, 48, step=6,
             help="How fast old news loses weight. At 48h, a 2-day-old headline "
                  "counts half as much as one published now."
         )
 
-        st.sidebar.markdown("---")
-        min_articles = st.sidebar.slider(
+
+        min_articles = ns_b.slider(
             "Min articles to rank an industry", 0, 20, 3,
             help="Industries with less coverage than this are shown but flagged as thin"
         )
-        max_workers = st.sidebar.slider(
+        max_workers = ns_b.slider(
             "Parallel requests", 1, 12, 6,
             help="Lower this if you start seeing empty news results (rate limiting)"
         )
@@ -5820,7 +5808,7 @@ half is price confirmation:
 Thin coverage (under 3 articles) and stale news both scale the score down.
             """)
 
-        if st.sidebar.button("📰 Run Sentiment Scan", type="primary"):
+        if panel.button("📰 Run Sentiment Scan", type="primary"):
             if not chosen:
                 st.warning("❌ Select at least one industry.")
             else:
@@ -5993,15 +5981,19 @@ Thin coverage (under 3 articles) and stale news both scale the score down.
         st.caption("Smart-money structure across the universe: swing liquidity zones, "
                    "order blocks, fair value gaps and BSP pressure — on your chosen timeframe.")
 
-        st.sidebar.markdown("### 🔍 LQ Lens Settings")
+        panel = st.container(border=True)
+        lq_a, lq_b = panel.columns(2)
+        adv = st.expander("Advanced scan settings")
+        adv_a, adv_b, adv_c = adv.columns(3)
 
-        lq_tf = st.sidebar.selectbox("⏱️ Chart Timeframe", list(LQ_TIMEFRAMES.keys()), index=4)
-        lq_bsp_tf_label = st.sidebar.selectbox(
+
+        lq_tf = lq_a.selectbox("⏱️ Chart Timeframe", list(LQ_TIMEFRAMES.keys()), index=4)
+        lq_bsp_tf_label = lq_a.selectbox(
             "📊 BSP Timeframe", list(BSP_TIMEFRAMES.keys()), index=0,
             help="Source the BSP from a higher timeframe, like the request.security() "
                  "call in the Pine script. 'Same as chart' uses the chart timeframe."
         )
-        lq_direction = st.sidebar.radio(
+        lq_direction = lq_a.radio(
             "📐 Direction",
             ["Both", "Long only", "Short only", "Signals only"],
             help="'Signals only' keeps stocks firing a full BUY or SELL "
@@ -6009,16 +6001,16 @@ Thin coverage (under 3 articles) and stale news both scale the score down.
         )
 
         # ---- Universe ----
-        lq_uni_mode = st.sidebar.selectbox(
+        lq_uni_mode = lq_b.selectbox(
             "🌐 Universe", ["Yahoo Industry", "Preset Watchlist", "By Industry", "Custom Tickers"],
             key="lq_uni_mode"
         )
         lq_universe, lq_uni_label = {}, ""
 
         if lq_uni_mode == "Yahoo Industry":
-            _sec_name = st.sidebar.selectbox("Sector", list(YF_INDUSTRIES), key="lq_yf_sector")
-            _ind = st.sidebar.selectbox("Industry", YF_INDUSTRIES[_sec_name], key="lq_yf_industry")
-            _cap = st.sidebar.slider("Max stocks to scan", 20, 250, 120, step=10, key="lq_yf_cap")
+            _sec_name = lq_b.selectbox("Sector", list(YF_INDUSTRIES), key="lq_yf_sector")
+            _ind = lq_b.selectbox("Industry", YF_INDUSTRIES[_sec_name], key="lq_yf_industry")
+            _cap = lq_b.slider("Max stocks to scan", 20, 250, 120, step=10, key="lq_yf_cap")
             try:
                 _quotes = _yf_peer_quotes(_ind)
             except Exception as e:
@@ -6027,10 +6019,10 @@ Thin coverage (under 3 articles) and stale news both scale the score down.
             lq_universe = {q['symbol']: q.get('longName') or q.get('shortName') or q['symbol']
                            for q in _quotes[:_cap] if q.get('symbol')}
             lq_uni_label = _ind
-            st.sidebar.caption(f"{len(lq_universe)} NSE stocks, largest first")
+            lq_b.caption(f"{len(lq_universe)} NSE stocks, largest first")
 
         elif lq_uni_mode == "Preset Watchlist":
-            _p = st.sidebar.selectbox("Watchlist", list(BREAKOUT_PRESET_UNIVERSES.keys()),
+            _p = lq_b.selectbox("Watchlist", list(BREAKOUT_PRESET_UNIVERSES.keys()),
                                       key="lq_preset")
             lq_universe = {t: t.replace('.NS', '').replace('.BO', '')
                            for t in BREAKOUT_PRESET_UNIVERSES[_p]}
@@ -6038,15 +6030,15 @@ Thin coverage (under 3 articles) and stale news both scale the score down.
         elif lq_uni_mode == "By Industry":
             _inds = sorted(get_all_categories())
             _opts = [f"{i} ({len(get_stocks_by_category(i))} stocks)" for i in _inds]
-            _sel = st.sidebar.selectbox("Industry", _opts, key="lq_industry")
+            _sel = lq_b.selectbox("Industry", _opts, key="lq_industry")
             _ind = _sel.split(" (")[0]
             lq_universe = dict(get_stocks_by_category(_ind))
             lq_uni_label = _ind
-            _cap = st.sidebar.slider("Max stocks to scan", 20, 400, 120, step=20, key="lq_cap")
+            _cap = lq_b.slider("Max stocks to scan", 20, 400, 120, step=20, key="lq_cap")
             if len(lq_universe) > _cap:
                 lq_universe = dict(list(lq_universe.items())[:_cap])
         else:
-            _txt = st.sidebar.text_area("Tickers (comma or newline separated)",
+            _txt = lq_b.text_area("Tickers (comma or newline separated)",
                                         placeholder="RELIANCE.NS, TCS.NS", height=110,
                                         key="lq_custom")
             _raw = [x.strip().upper() for x in _txt.replace("\n", ",").split(",") if x.strip()]
@@ -6055,32 +6047,32 @@ Thin coverage (under 3 articles) and stale news both scale the score down.
             lq_uni_label = "Custom List"
 
         # ---- Structure ----
-        st.sidebar.markdown("---")
-        st.sidebar.markdown("**🏗️ Swing Structure**")
-        lq_pivot = st.sidebar.slider("Pivot Lookback", 2, 30, 5,
+
+        adv_a.markdown("**🏗️ Swing Structure**")
+        lq_pivot = adv_a.slider("Pivot Lookback", 2, 30, 5,
                                      help="Bars either side of a swing point (Pine: `length`)")
-        lq_area = st.sidebar.radio("Swing Area", ["Wick Extremity", "Full Range"],
+        lq_area = adv_a.radio("Swing Area", ["Wick Extremity", "Full Range"],
                                    help="Wick Extremity = wick to body. Full Range = the whole candle.")
-        lq_filter_by = st.sidebar.radio("Filter Areas By", ["Count", "Volume"], horizontal=True)
-        lq_filter_val = st.sidebar.number_input(
+        lq_filter_by = adv_a.radio("Filter Areas By", ["Count", "Volume"], horizontal=True)
+        lq_filter_val = adv_a.number_input(
             "Filter Value", min_value=0.0, value=0.0, step=1.0,
             help="Zones must exceed this touch count (or weighted volume) to count as live. "
                  "0 keeps every zone."
         )
 
         # ---- Volume ----
-        st.sidebar.markdown("---")
-        st.sidebar.markdown("**📊 Volumetric**")
-        lq_vol_period = st.sidebar.slider("Volume SMA Period", 5, 50, 14)
-        lq_vol_thresh = st.sidebar.slider("Significant Volume Multiplier", 1.0, 4.0, 1.5, 0.1)
-        lq_ob_ratio = st.sidebar.slider(
+
+        adv_a.markdown("**📊 Volumetric**")
+        lq_vol_period = adv_a.slider("Volume SMA Period", 5, 50, 14)
+        lq_vol_thresh = adv_a.slider("Significant Volume Multiplier", 1.0, 4.0, 1.5, 0.1)
+        lq_ob_ratio = adv_a.slider(
             "Order Block Threshold (%)", 0, 50, 25,
             help="Percentage lift of weighted over raw zone volume needed for a "
                  "'Strong Order Block'. The ceiling is 50% (every touching bar on "
                  "significant volume). The Pine script's `> vol*1.5` test is "
                  "unreachable — see the notes below."
         )
-        lq_weight_mode = st.sidebar.radio(
+        lq_weight_mode = adv_a.radio(
             "Volume Weighting", ["Per-bar", "Pine-faithful"],
             help="Per-bar weights each touching bar by its own volume significance. "
                  "Pine-faithful reproduces the script's unlagged flag so numbers can "
@@ -6088,25 +6080,25 @@ Thin coverage (under 3 articles) and stale news both scale the score down.
         )
 
         # ---- BSP ----
-        st.sidebar.markdown("---")
-        st.sidebar.markdown("**⚡ BSP (Buy/Sell Pressure)**")
-        lq_bsp_len = st.sidebar.slider("BSP Length", 3, 100, 21)
-        lq_bsp_buy = st.sidebar.slider("BSP Buy Level", 0.0, 0.9, 0.08, 0.01)
-        lq_bsp_sell = st.sidebar.slider("BSP Sell Level", -0.9, 0.0, -0.08, 0.01)
+
+        adv_b.markdown("**⚡ BSP (Buy/Sell Pressure)**")
+        lq_bsp_len = adv_b.slider("BSP Length", 3, 100, 21)
+        lq_bsp_buy = adv_b.slider("BSP Buy Level", 0.0, 0.9, 0.08, 0.01)
+        lq_bsp_sell = adv_b.slider("BSP Sell Level", -0.9, 0.0, -0.08, 0.01)
 
         # ---- FVG + filters ----
-        st.sidebar.markdown("---")
-        st.sidebar.markdown("**📐 Gaps & Filters**")
-        lq_fvg_look = st.sidebar.slider("FVG Lookback (bars)", 10, 200, 60)
-        lq_fvg_min = st.sidebar.slider("Min FVG Size (%)", 0.0, 5.0, 0.0, 0.1)
-        lq_recent = st.sidebar.slider("Sweep Recency (bars)", 1, 50, 10,
+
+        adv_c.markdown("**📐 Gaps & Filters**")
+        lq_fvg_look = adv_c.slider("FVG Lookback (bars)", 10, 200, 60)
+        lq_fvg_min = adv_c.slider("Min FVG Size (%)", 0.0, 5.0, 0.0, 0.1)
+        lq_recent = adv_c.slider("Sweep Recency (bars)", 1, 50, 10,
                                       help="How recently a zone must have been swept to flag it")
-        lq_min_score = st.sidebar.slider("Min LQ Score", 0, 100, 0, 5)
-        lq_min_price = st.sidebar.number_input("Min Price (₹)", min_value=1.0, value=20.0, step=5.0,
+        lq_min_score = adv_c.slider("Min LQ Score", 0, 100, 0, 5)
+        lq_min_price = adv_c.number_input("Min Price (₹)", min_value=1.0, value=20.0, step=5.0,
                                                key="lq_minprice")
-        lq_min_vol = st.sidebar.number_input("Min Avg Bar Volume", min_value=0, value=25000,
+        lq_min_vol = adv_c.number_input("Min Avg Bar Volume", min_value=0, value=25000,
                                              step=5000, key="lq_minvol")
-        lq_max_res = st.sidebar.slider("Max Results", 10, 150, 60, key="lq_maxres")
+        lq_max_res = adv_c.slider("Max Results", 10, 150, 60, key="lq_maxres")
 
         with st.expander("📚 What this screener measures"):
             st.markdown("""
@@ -6158,7 +6150,7 @@ EMA alignment (25), room to the targeted liquidity (20), a sweep in the right di
 price inside an unfilled gap (6), volume participation (7).
             """)
 
-        if st.sidebar.button("🔍 Run LQ Scan", type="primary"):
+        if panel.button("🔍 Run LQ Scan", type="primary"):
             if not lq_universe:
                 st.warning("❌ No tickers in the selected universe.")
             else:
@@ -7098,12 +7090,13 @@ the real output, not the single blended number.
         st.markdown("### 📈 Individual Stock Analysis")
         
         # Stock selection methods
-        st.sidebar.subheader("Stock Selection")
+        panel = st.container(border=True)
+        panel.subheader("Stock Selection")
         
         if "input_method_radio" not in st.session_state:
             st.session_state["input_method_radio"] = "🔍 Search by Name"
         
-        input_method = st.sidebar.radio(
+        input_method = panel.radio(
             "Input Method",
             ["🔍 Search by Name", "✏️ Direct Ticker", "📋 Browse by Industry"],
             key="input_method_radio"
@@ -7112,20 +7105,20 @@ the real output, not the single blended number.
         selected_ticker = None
         
         if input_method == "🔍 Search by Name":
-            search_query = st.sidebar.text_input("Search Company", placeholder="e.g., Reliance, TCS, HDFC")
+            search_query = panel.text_input("Search Company", placeholder="e.g., Reliance, TCS, HDFC")
             
             if search_query and len(search_query) >= 2:
                 search_results = search_stocks_by_name(search_query, 15)
                 if search_results:
                     options = [f"{r['ticker']} - {r['name']}" for r in search_results]
-                    selected = st.sidebar.selectbox("Select Stock", [""] + options)
+                    selected = panel.selectbox("Select Stock", [""] + options)
                     if selected:
                         selected_ticker = selected.split(" - ")[0]
                 else:
-                    st.sidebar.info("No stocks found")
+                    panel.info("No stocks found")
         
         elif input_method == "✏️ Direct Ticker":
-            selected_ticker = st.sidebar.text_input(
+            selected_ticker = panel.text_input(
                 "Enter Ticker",
                 value=st.session_state.get("deeplink_ticker", ""),
                 placeholder="e.g., RELIANCE.NS"
@@ -7134,18 +7127,18 @@ the real output, not the single blended number.
         elif input_method == "📋 Browse by Industry":
             browse_industries = sorted(get_all_categories())
             browse_industry_options = [""] + [f"{industry} ({len(get_stocks_by_category(industry))} stocks)" for industry in browse_industries]
-            selected_browse_industry_with_count = st.sidebar.selectbox("Select Industry", browse_industry_options)
+            selected_browse_industry_with_count = panel.selectbox("Select Industry", browse_industry_options)
             
             if selected_browse_industry_with_count:
                 browse_industry = selected_browse_industry_with_count.split(" (")[0]  # Extract industry name
                 industry_stocks = get_stocks_by_category(browse_industry)
                 stock_options = [f"{ticker} - {name}" for ticker, name in industry_stocks.items()]
-                selected_stock = st.sidebar.selectbox("Select Stock", [""] + sorted(stock_options))
+                selected_stock = panel.selectbox("Select Stock", [""] + sorted(stock_options))
                 if selected_stock:
                     selected_ticker = selected_stock.split(" - ")[0]
         
         # Analyze button (auto-triggers when arriving from a screener valuation link)
-        analyze_clicked = st.sidebar.button("🚀 Analyze", type="primary")
+        analyze_clicked = panel.button("🚀 Analyze", type="primary")
         auto_analyze = st.session_state.pop("auto_analyze", False)
         
         if selected_ticker and (analyze_clicked or auto_analyze):

@@ -2015,6 +2015,54 @@ def compute_peer_industry_pe(industry, max_sample=60, pe_cap=200.0):
     return result
 
 
+# ============================================================================
+# YAHOO INDUSTRY LIST AND LIVE PEER MULTIPLES (Manual Valuation)
+# ============================================================================
+YF_INDUSTRIES = {sector: sorted(names) for sector, names in
+                 yf.const.EQUITY_SCREENER_EQ_MAP['industry'].items()}
+
+
+def match_yf_industry(name):
+    """Return (sector, industry) in yfinance's spelling, or (None, None)."""
+    def key(x):
+        return re.sub(r'[^a-z0-9]', '', str(x).lower())
+    for sector, names in YF_INDUSTRIES.items():
+        for industry in names:
+            if key(industry) == key(name):
+                return sector, industry
+    return None, None
+
+
+@st.cache_data(ttl=21600, show_spinner=False)
+def _yf_peer_quotes(industry):
+    """NSE quotes for one industry. Errors are raised, so they are not cached."""
+    query = yf.EquityQuery('and', [
+        yf.EquityQuery('eq', ['region', 'in']),
+        yf.EquityQuery('eq', ['exchange', 'NSI']),
+        yf.EquityQuery('eq', ['industry', industry]),
+    ])
+    res = yf.screen(query, size=250, sortField='intradaymarketcap', sortAsc=False)
+    return res.get('quotes', [])
+
+
+def yf_industry_multiples(industry, pe_cap=200.0, min_n=3):
+    """Mean P/E and median P/B of the listed peers. None where too few report it."""
+    out = {'pe': None, 'pb': None, 'pe_n': 0, 'pb_n': 0, 'error': None}
+    try:
+        quotes = _yf_peer_quotes(industry)
+    except Exception as e:
+        out['error'] = str(e)[:100]
+        return out
+    for name, field, cap, agg in (('pe', 'trailingPE', pe_cap, np.mean),
+                                  ('pb', 'priceToBook', 50.0, np.median)):
+        values = [q[field] for q in quotes
+                  if isinstance(q.get(field), (int, float)) and 0 < q[field] <= cap]
+        out[name + '_n'] = len(values)
+        if len(values) >= min_n:
+            out[name] = round(float(agg(values)), 2)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # EARNINGS DATES - MULTI-SOURCE FALLBACK CHAIN
 # ---------------------------------------------------------------------------
@@ -5035,6 +5083,58 @@ def create_pdf_report(company, ticker, sector, vals):
 # ============================================================================
 # MAIN APPLICATION
 # ============================================================================
+UI_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+h1, h2, h3, h4, .nz-top { font-family: 'IBM Plex Sans', sans-serif !important; letter-spacing: -0.01em; }
+.block-container { max-width: 1120px; padding-top: 3.5rem; }
+.nz-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem;
+  padding-bottom: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(128,128,128,.28); }
+.nz-brand { font-size: 1.5rem; font-weight: 600; border-left: 4px solid #2E9E7B; padding-left: .7rem; }
+.nz-tag { opacity: .7; font-size: .95rem; }
+.nz-steps { max-width: 68ch; line-height: 1.7; }
+.nz-foot { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid rgba(128,128,128,.28);
+  font-size: .8rem; line-height: 1.6; opacity: .65; }
+[data-testid="stBaseButton-primary"] { background: #1F7A5F; border-color: #1F7A5F; color: #fff; }
+[data-testid="stBaseButton-primary"]:hover { background: #18624C; border-color: #18624C; color: #fff; }
+</style>
+"""
+
+TOOL_GUIDE = [
+    ("🧮 Manual Valuation", "Value one company from your own figures and Yahoo peer multiples."),
+    ("📈 Individual Analysis", "Review a single stock in detail."),
+    ("📅 Earnings + Value Screener", "Combine valuation upside with results dates."),
+    ("📰 News Sentiment Screener", "Rank industries and stocks by recent news."),
+    ("🔍 LQ Lens Screener", "Find liquidity zones and price structure signals."),
+    ("📊 Industry Explorer", "Browse the stocks listed in each industry."),
+    ("🎬 Video Tutorials", "Learn how to use each tool."),
+]
+
+
+def plain_label(text):
+    """Mode name without its leading icon. The stored value is unchanged."""
+    return text.split(" ", 1)[1]
+
+
+def open_tool(name):
+    st.session_state["mode_select"] = name
+
+
+def render_screener_home():
+    st.markdown(
+        '<div class="nz-steps">Choose an industry and a screening strategy in the sidebar, '
+        'then select <b>Run screener</b>. Results show each stock’s estimated fair value '
+        'and upside.</div>', unsafe_allow_html=True)
+    st.caption(f"Screener database: {TOTAL_STOCKS:,} stocks in {TOTAL_CATEGORIES} industries")
+    st.markdown("#### Other tools")
+    for name, text in TOOL_GUIDE:
+        with st.container(border=True):
+            left, right = st.columns([4, 1])
+            left.markdown(f"**{plain_label(name)}**  \n{text}")
+            right.button("Open", key=f"open_{name}", on_click=open_tool, args=(name,),
+                         use_container_width=True)
+
+
 def main():
     # ------------------------------------------------------------------
     # NAVIGATION / DEEP-LINK HANDLING (screener result -> valuation screen)
@@ -5068,48 +5168,24 @@ def main():
         st.session_state["mode_select"] = MODE_OPTIONS[0]
 
     # Header
-    st.markdown(f'''
-    <div class="main-header">
-        <h1>🎯 NYZTrade Comprehensive Platform</h1>
-        <h3>Professional Stock Analysis & Industry Screening</h3>
-        <p>Advanced Valuation • {TOTAL_CATEGORIES} Industries • {TOTAL_STOCKS:,} Stock Universe</p>
-    </div>
-    ''', unsafe_allow_html=True)
-    
-    # Stats row
-    st.markdown(f'''
-    <div class="stats-container">
-        <div class="stat-card">
-            <h3>{TOTAL_CATEGORIES}</h3>
-            <p>Industries</p>
-        </div>
-        <div class="stat-card">
-            <h3>{TOTAL_STOCKS:,}</h3>
-            <p>Stocks</p>
-        </div>
-        <div class="stat-card">
-            <h3>6</h3>
-            <p>Strategies</p>
-        </div>
-        <div class="stat-card">
-            <h3>Live</h3>
-            <p>Data</p>
-        </div>
-    </div>
-    ''', unsafe_allow_html=True)
-    
+    st.markdown(UI_CSS, unsafe_allow_html=True)
+    st.markdown(
+        '<div class="nz-top"><span class="nz-brand">NYZTrade</span>'
+        '<span class="nz-tag">Stock screening and valuation for NSE and BSE</span></div>',
+        unsafe_allow_html=True)
+
     # Sidebar
     with st.sidebar:
-        st.markdown("### 🔧 Analysis Mode")
         
         # Mode selection
         mode = st.selectbox(
-            "Choose Mode",
+            "Tool",
             MODE_OPTIONS,
+            format_func=plain_label,
             key="mode_select"
         )
 
-        with st.expander("🔗 Link Settings"):
+        with st.expander("Link settings"):
             st.text_input(
                 "App Base URL (optional)",
                 key="app_base_url",
@@ -5121,7 +5197,7 @@ def main():
     # Mode-specific content
     if mode == "🎯 Industry Screener":
         
-        st.markdown("### 🎯 Industry-Based Stock Screener")
+        st.markdown("### Industry screener")
         
         # Industry selection with stock counts
         industries = sorted(get_all_categories())
@@ -5154,7 +5230,7 @@ def main():
         max_results = st.sidebar.slider("Max Results", 10, 100, 30)
         
         # Run screener
-        if st.sidebar.button("🚀 Run Screener", type="primary"):
+        if st.sidebar.button("Run screener", type="primary", use_container_width=True):
             
             # Show industry info
             industry_stocks = get_stocks_by_category(selected_industry)
@@ -5268,6 +5344,8 @@ def main():
                     mime="text/csv",
                     use_container_width=True
                 )
+        else:
+            render_screener_home()
     
     elif mode == "📅 Earnings + Value Screener":
         
@@ -6275,62 +6353,38 @@ price inside an unfilled gap (6), volume participation (7).
                     st.info("Not in the database — you can still value it, but the "
                             "industry has to be picked manually below.")
 
-# >>> NYZ MERGE 3/5: 52-industry picker <<<
         # ---- Industry + cap -------------------------------------------------
-        # Picked in two steps over the 52 benchmarked industries in the
-        # classification table, rather than one flat list of every database
-        # category.
-        # The database names far more industries than anyone holds benchmark
-        # figures for, and the ones without a row of their own all resolve to
-        # the same catch-all multiple: a long, precise-looking menu in which
-        # most choices return the same number.
-        #
-        # The stock's own category is mapped onto the 52 automatically, and
-        # how it matched is shown, so a stand-in is never mistaken for a
-        # figure researched for that industry.
-        _db_cat = (db_hit.get('category') or db_hit.get('industry')) if db_hit else None
-        _auto, _how = resolve(_db_cat)
+        # Yahoo's own sector and industry names, so a ticker's industry is
+        # selected exactly and its peers can be pulled live.
+        _yf_name = None
+        if mv_ticker:
+            _info, _err = fetch_stock_data(mv_ticker)
+            _yf_name = (_info or {}).get('industry')
+        _auto_sec, _auto_ind = match_yf_industry(_yf_name)
 
-        if _db_cat and st.session_state.get('mv_last_match') != _db_cat:
-            st.session_state['mv_last_match'] = _db_cat
-            st.session_state['mv_sector'] = IND_SECTOR[_auto]
-            st.session_state['mv_industry'] = _auto
-            st.session_state['mv_bench_dirty'] = True
+        if _auto_ind and st.session_state.get('mv_last_match') != (mv_ticker, _auto_ind):
+            st.session_state['mv_last_match'] = (mv_ticker, _auto_ind)
+            st.session_state['mv_sector'] = _auto_sec
+            st.session_state['mv_industry'] = _auto_ind
 
-        st.session_state.setdefault('mv_sector', DEFAULT_SECTOR)
-        st.session_state.setdefault('mv_industry', DEFAULT_INDUSTRY)
+        st.session_state.setdefault('mv_sector', 'Technology')
+        st.session_state.setdefault('mv_industry', 'Information Technology Services')
 
         ic1, ic2, ic3 = st.columns([2, 2, 1])
         with ic1:
-            mv_sector = st.selectbox("Sector", SECTOR_ORDER,
-                                     key="mv_sector")
+            mv_sector = st.selectbox("Sector", list(YF_INDUSTRIES), key="mv_sector")
         with ic2:
-            _inds = industries_in(mv_sector)
-            # Changing sector leaves the old industry behind, which is no
-            # longer one of the options; fall to the first of the new set.
+            _inds = YF_INDUSTRIES[mv_sector]
             if st.session_state.get('mv_industry') not in _inds:
                 st.session_state['mv_industry'] = _inds[0]
-                st.session_state['mv_bench_dirty'] = True
-            mv_industry = st.selectbox("Industry (drives the benchmark multiples)",
-                                       _inds, key="mv_industry")
+            mv_industry = st.selectbox("Industry (Yahoo Finance)", _inds,
+                                       key="mv_industry")
         with ic3:
             mv_cap = st.selectbox("Cap", ["Large", "Mid", "Small"], key="mv_cap")
 
-        if _db_cat and _how != "exact":
-            _note = {
-                "alias": f"Its database category is “{_db_cat}”, which is this "
-                         f"industry under another name.",
-                "close": f"Its database category is “{_db_cat}”, which has no "
-                         f"benchmark of its own. **{mv_industry}** is the "
-                         f"closest match, so treat the multiples as a "
-                         f"stand-in.",
-                "default": f"Its database category is “{_db_cat}”, which has no "
-                           f"benchmark of its own and nothing close. The "
-                           f"multiples below are the catch-all — set them "
-                           f"yourself.",
-            }.get(_how)
-            if _note:
-                (st.caption if _how == "alias" else st.warning)(_note)
+        if mv_ticker and not _auto_ind:
+            st.warning(f"Yahoo returned no industry for {mv_ticker}. "
+                       "Please select it above.")
 
         # ---- Prefill ---------------------------------------------------------
         if pick_mode != "🖊️ Fully manual (no ticker)":
@@ -6419,30 +6473,35 @@ price inside an unfilled gap (6), volume participation (7).
             st.session_state.pop('mv_system', None)
 
         # ---- Benchmarks ------------------------------------------------------
-# >>> NYZ MERGE 3b/5: benchmark from the 52 <<<
-        # The screeners keep their own get_industry_benchmarks() lookup over
-        # the 8,000-stock universe. This mode reads the curated table instead,
-        # so changing it here cannot change screening results.
+        # P/E and P/B come from the live peers. The curated table fills what
+        # Yahoo cannot supply (EV/EBITDA, or too few peers).
         ind_key = mv_industry
-        bench = benchmark(mv_industry, mv_cap)
-        _sec_pe = sector_pe(mv_industry, mv_cap)
+        _row, _ = resolve(mv_industry)
+        bench = benchmark(_row, mv_cap)
 
-        _vs = ""
-        if _sec_pe and abs(bench['pe'] - _sec_pe) / _sec_pe >= 0.15:
-            _vs = (f"  ·  {abs(bench['pe'] - _sec_pe) / _sec_pe * 100:.0f}% "
-                   f"{'above' if bench['pe'] > _sec_pe else 'below'} its sector "
-                   f"average of {_sec_pe:.1f}x")
-        st.info(f"📚 **{mv_industry}** · {bench['sector']} · {mv_cap} cap — "
-                f"P/E **{bench['pe']:.1f}** · P/B **{bench['pb']:.2f}** · "
-                f"EV/EBITDA **{bench['ev_ebitda']:.1f}**{_vs}  \n"
-                f"Source: {SOURCE_LABEL[bench['source']]}. Starting "
-                f"points, not truth — override them below.")
+        with st.spinner(f"Loading {mv_industry} peers..."):
+            _peer = yf_industry_multiples(mv_industry)
 
-        # The target multiples below are created with key= AND value=. Once a
-        # key exists in session_state Streamlit serves the stored value and
-        # ignores value=, so without this the multiples stayed on whatever the
-        # first industry put there and picking a new industry changed nothing.
-        if st.session_state.pop('mv_bench_dirty', False):
+        _src = {}
+        for _f, _n in (('pe', 'pe_n'), ('pb', 'pb_n')):
+            if _peer[_f] is not None:
+                bench[_f] = _peer[_f]
+                _src[_f] = f"{_peer[_n]} NSE peers"
+            else:
+                _src[_f] = f"table: {_row}"
+
+        st.info(f"📚 **{mv_industry}** · {mv_sector}  \n"
+                f"P/E **{bench['pe']:.1f}** ({_src['pe']}) · "
+                f"P/B **{bench['pb']:.2f}** ({_src['pb']}) · "
+                f"EV/EBITDA **{bench['ev_ebitda']:.1f}** (table: {_row})")
+        if _peer['error']:
+            st.warning("Live industry data could not be loaded, so table values "
+                       f"are shown. Reason: {_peer['error']}")
+
+        # Refill the target multiples whenever the industry or its data changes.
+        _sig = (mv_industry, bench['pe'], bench['pb'], bench['ev_ebitda'])
+        if st.session_state.get('mv_bench_sig') != _sig:
+            st.session_state['mv_bench_sig'] = _sig
             st.session_state['mv_t_pe'] = float(bench['pe'])
             st.session_state['mv_t_ind_pe'] = float(bench['pe'])
             st.session_state['mv_t_fpe'] = float(round(bench['pe'] * 0.95, 1))
@@ -7411,17 +7470,11 @@ the real output, not the single blended number.
         ''', unsafe_allow_html=True)
     
     # Footer
-    st.markdown('''
-    <div class="footer">
-        <h3>NYZTrade Comprehensive Platform</h3>
-        <p>Professional Stock Analysis & Industry Screening Solution</p>
-        <div class="disclaimer">
-            ⚠️ Disclaimer: This platform is for educational and research purposes only. 
-            Always consult a qualified financial advisor before making investment decisions.
-            Past performance does not guarantee future results.
-        </div>
-    </div>
-    ''', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="nz-foot">NYZTrade is for education and research only. It is not '
+        'investment advice. Consult a qualified financial adviser before investing. '
+        'Past performance does not guarantee future results.</div>',
+        unsafe_allow_html=True)
 
 if __name__ == "__main__":
     main()

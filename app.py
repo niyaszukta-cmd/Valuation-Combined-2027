@@ -5089,26 +5089,41 @@ UI_CSS = """
 h1, h2, h3, h4, .nz-top { font-family: 'IBM Plex Sans', sans-serif !important; letter-spacing: -0.01em; }
 .block-container { max-width: 1120px; padding-top: 3.5rem; }
 .nz-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem;
-  padding-bottom: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(128,128,128,.28); }
-.nz-brand { font-size: 1.5rem; font-weight: 600; border-left: 4px solid #2E9E7B; padding-left: .7rem; }
-.nz-tag { opacity: .7; font-size: .95rem; }
-.nz-steps { max-width: 68ch; line-height: 1.7; }
+  background: linear-gradient(90deg, #312E81, #0E7490); border-radius: 14px;
+  padding: .9rem 1.3rem; margin-bottom: 1rem; color: #fff; }
+.nz-brand { font-size: 1.5rem; font-weight: 600; }
+.nz-tag { opacity: .9; font-size: .95rem; }
+.nz-hero { background: linear-gradient(120deg, #312E81, #6D28D9 45%, #DB2777 80%, #EA580C);
+  border-radius: 20px; padding: 2.4rem 2rem; margin-bottom: 1.5rem; }
+.nz-hero h2, .nz-hero p { color: #fff !important; margin: 0; }
+.nz-hero h2 { font-size: 2.1rem; }
+.nz-hero p { font-size: 1.05rem; margin-top: .4rem; }
+h3 { border-bottom: 3px solid; border-image: linear-gradient(90deg,#6D28D9,#DB2777,#EA580C) 1; }
 .nz-foot { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid rgba(128,128,128,.28);
   font-size: .8rem; line-height: 1.6; opacity: .65; }
-[data-testid="stBaseButton-primary"] { background: #1F7A5F; border-color: #1F7A5F; color: #fff; }
-[data-testid="stBaseButton-primary"]:hover { background: #18624C; border-color: #18624C; color: #fff; }
+[data-testid="stBaseButton-primary"] { background: linear-gradient(90deg,#6D28D9,#DB2777); border: 0; color: #fff; }
+[data-testid="stBaseButton-primary"]:hover { filter: brightness(1.12); color: #fff; }
 </style>
 """
 
 TOOL_GUIDE = [
-    ("🧮 Manual Valuation", "Value one company from your own figures and Yahoo peer multiples."),
-    ("📈 Individual Analysis", "Review a single stock in detail."),
-    ("📅 Earnings + Value Screener", "Combine valuation upside with results dates."),
-    ("📰 News Sentiment Screener", "Rank industries and stocks by recent news."),
-    ("🔍 LQ Lens Screener", "Find liquidity zones and price structure signals."),
-    ("📊 Industry Explorer", "Browse the stocks listed in each industry."),
-    ("🎬 Video Tutorials", "Learn how to use each tool."),
+    ("🎯 Industry Screener", "Find undervalued stocks in an industry.", "#4F46E5", "#7C3AED"),
+    ("🧮 Manual Valuation", "Value a company with live peer multiples.", "#0F766E", "#0E9F6E"),
+    ("🔍 LQ Lens Screener", "Scan any industry for liquidity zones.", "#1D4ED8", "#0891B2"),
+    ("📈 Individual Analysis", "Study a single stock in detail.", "#BE185D", "#E11D48"),
+    ("📅 Earnings + Value Screener", "Match valuation upside with results dates.", "#B45309", "#D9480F"),
+    ("📰 News Sentiment Screener", "Rank industries and stocks by recent news.", "#7E22CE", "#C026D3"),
+    ("📊 Industry Explorer", "Browse the stocks in each industry.", "#166534", "#4D7C0F"),
+    ("🎬 Video Tutorials", "Learn how to use each tool.", "#B91C1C", "#C2410C"),
 ]
+
+UI_CSS += "<style>" + "".join(
+    f".st-key-tool{i} {{ background: linear-gradient(135deg, {a}, {b}); border: 0 !important; "
+    f"border-radius: 16px; padding: 1.1rem 1.25rem; box-shadow: 0 8px 22px {a}44; }}"
+    f".st-key-tool{i} p {{ color: #fff; }}"
+    f".st-key-tool{i} button {{ background: #fff; border: 0; }}"
+    f".st-key-tool{i} button p {{ color: {a}; font-weight: 600; }}"
+    for i, (_, _, a, b) in enumerate(TOOL_GUIDE)) + "</style>"
 
 
 def plain_label(text):
@@ -5120,19 +5135,20 @@ def open_tool(name):
     st.session_state["mode_select"] = name
 
 
-def render_screener_home():
+def render_home():
     st.markdown(
-        '<div class="nz-steps">Choose an industry and a screening strategy in the sidebar, '
-        'then select <b>Run screener</b>. Results show each stock’s estimated fair value '
-        'and upside.</div>', unsafe_allow_html=True)
-    st.caption(f"Screener database: {TOTAL_STOCKS:,} stocks in {TOTAL_CATEGORIES} industries")
-    st.markdown("#### Other tools")
-    for name, text in TOOL_GUIDE:
-        with st.container(border=True):
-            left, right = st.columns([4, 1])
-            left.markdown(f"**{plain_label(name)}**  \n{text}")
-            right.button("Open", key=f"open_{name}", on_click=open_tool, args=(name,),
-                         use_container_width=True)
+        '<div class="nz-hero"><h2>Find value. Time your entry.</h2>'
+        '<p>Screen, value and chart NSE and BSE stocks in one place.</p></div>',
+        unsafe_allow_html=True)
+    cols = st.columns(2)
+    for i, (name, text, _, _) in enumerate(TOOL_GUIDE):
+        with cols[i % 2]:
+            with st.container(border=True, key=f"tool{i}"):
+                icon, title = name.split(" ", 1)
+                st.markdown(f"#### {icon} {title}")
+                st.markdown(text)
+                st.button(f"Open {title}", key=f"open_{i}", on_click=open_tool,
+                          args=(name,), use_container_width=True)
 
 
 def main():
@@ -5141,6 +5157,7 @@ def main():
     # ------------------------------------------------------------------
 # >>> NYZ MERGE 12/5: video tutorials mode <<<
     MODE_OPTIONS = [
+        "🏠 Home",
         "🎯 Industry Screener",
         "📅 Earnings + Value Screener",
         "📰 News Sentiment Screener",
@@ -5195,7 +5212,13 @@ def main():
             )
     
     # Mode-specific content
-    if mode == "🎯 Industry Screener":
+    if mode != "🏠 Home":
+        st.button("← Back to home", type="primary", on_click=open_tool, args=("🏠 Home",))
+
+    if mode == "🏠 Home":
+        render_home()
+
+    elif mode == "🎯 Industry Screener":
         
         st.markdown("### Industry screener")
         
@@ -5211,9 +5234,9 @@ def main():
         
         # Strategy selection  
         strategy_options = [
-            ("undervalued", "🎯 Undervalued Stocks (15%+ upside)"),
-            ("undervalued_near_high", "🚀 Undervalued Near 52W High"),
-            ("undervalued_supertrend", "📈 Undervalued + SuperTrend Bullish")
+            ("undervalued", "Undervalued (15%+ upside)"),
+            ("undervalued_near_high", "Near 52-week high"),
+            ("undervalued_supertrend", "SuperTrend bullish")
            
         ]
         
@@ -5345,7 +5368,7 @@ def main():
                     use_container_width=True
                 )
         else:
-            render_screener_home()
+            st.info("Choose an industry and strategy in the sidebar, then select Run screener.")
     
     elif mode == "📅 Earnings + Value Screener":
         
@@ -5987,12 +6010,26 @@ Thin coverage (under 3 articles) and stale news both scale the score down.
 
         # ---- Universe ----
         lq_uni_mode = st.sidebar.selectbox(
-            "🌐 Universe", ["Preset Watchlist", "By Industry", "Custom Tickers"],
+            "🌐 Universe", ["Yahoo Industry", "Preset Watchlist", "By Industry", "Custom Tickers"],
             key="lq_uni_mode"
         )
         lq_universe, lq_uni_label = {}, ""
 
-        if lq_uni_mode == "Preset Watchlist":
+        if lq_uni_mode == "Yahoo Industry":
+            _sec_name = st.sidebar.selectbox("Sector", list(YF_INDUSTRIES), key="lq_yf_sector")
+            _ind = st.sidebar.selectbox("Industry", YF_INDUSTRIES[_sec_name], key="lq_yf_industry")
+            _cap = st.sidebar.slider("Max stocks to scan", 20, 250, 120, step=10, key="lq_yf_cap")
+            try:
+                _quotes = _yf_peer_quotes(_ind)
+            except Exception as e:
+                _quotes = []
+                st.error(f"Could not load the {_ind} stock list: {str(e)[:100]}")
+            lq_universe = {q['symbol']: q.get('longName') or q.get('shortName') or q['symbol']
+                           for q in _quotes[:_cap] if q.get('symbol')}
+            lq_uni_label = _ind
+            st.sidebar.caption(f"{len(lq_universe)} NSE stocks, largest first")
+
+        elif lq_uni_mode == "Preset Watchlist":
             _p = st.sidebar.selectbox("Watchlist", list(BREAKOUT_PRESET_UNIVERSES.keys()),
                                       key="lq_preset")
             lq_universe = {t: t.replace('.NS', '').replace('.BO', '')

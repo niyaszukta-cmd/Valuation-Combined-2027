@@ -1,0 +1,56 @@
+# ============================================================================
+# NYZTrade Comprehensive Platform — screener and Valuation Desk, one app
+# ----------------------------------------------------------------------------
+# Python 3.11 or 3.12 (see runtime.txt)
+#
+# Modes: Industry Screener · Earnings + Value Screener · News Sentiment
+#        Screener · LQ Lens Screener · Manual Valuation · Individual Analysis
+#        · Industry Explorer
+#
+# Upload alongside: merged_app.py, nyz_access.py, nyz_bench.py,
+#                   .streamlit/config.toml
+# The key secret belongs in Streamlit Secrets, never in the repository.
+# ============================================================================
+
+# --- Core app framework -----------------------------------------------------
+# 1.36+ is needed for st.query_params (valuation deep links),
+# st.column_config.LinkColumn(display_text) (the Analyze column), and
+# st.popover (the account menu in nyz_access).
+streamlit>=1.36.0,<2.0.0
+
+# --- The access gate --------------------------------------------------------
+# nyz_access verifies the payment against the Razorpay API and the device
+# count against Supabase. Both are plain HTTPS calls.
+requests>=2.31.0
+
+# --- Market data ------------------------------------------------------------
+yfinance>=0.2.54
+
+# yfinance dependency from 0.2.55 onward. Declared explicitly because some
+# managed hosts, Streamlit Community Cloud among them, intermittently fail to
+# resolve it transitively, which shows up as empty dataframes or a curl session
+# error rather than a clean ImportError.
+curl_cffi>=0.7.0
+
+# --- Data handling ----------------------------------------------------------
+# No upper pin. Verified on 2.3.3 and 3.0.6, the LQ Lens engine included,
+# which returns identical results on both despite pandas 3's Copy-on-Write
+# and new string dtype.
+pandas>=2.1.0
+numpy>=1.26.0
+
+# --- Charting ---------------------------------------------------------------
+# Football-field chart, gauges and the valuation comparison charts.
+plotly>=5.18.0
+
+# --- PDF report generation --------------------------------------------------
+reportlab>=4.0.0,<5.0.0
+
+# --- News sentiment: OPTIONAL ----------------------------------------------
+# The sentiment engine ships its own financial lexicon and works without this
+# package; VADER only contributes general-language tone, at 15% weight. Safe
+# to delete this line.
+vaderSentiment>=3.3.2
+
+# Note: the valuation methods add no dependencies. All nine are arithmetic in
+# plain Python, and the industry table in nyz_bench.py is a literal.

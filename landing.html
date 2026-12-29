@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYZTrade Platform</title>
+<meta name="claude:search" content="Landing page for the NYZTrade stock analysis platform, a paid Streamlit app for Indian equity markets. It explains eight analysis modes including screeners, a nine-method valuation desk and video tutorials, and carries a single price of 299 rupees for 180 days. White and purple theme with a dark mode toggle, hero section, feature grid, pricing card and FAQ. Also known as a product landing page or sales page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+</head>
+<body>
+<!-- =======================================================================
+     EVERYTHING BELOW, INCLUDING THIS <style> BLOCK, GOES STRAIGHT INTO A
+     WORDPRESS CUSTOM HTML BLOCK. Copy from <style> down to the end of this
+     comment's closing </div>. The style sits inside the body on purpose so
+     the whole thing pastes as one piece.
+
+     THREE LINES ARE YOURS TO EDIT. Each is marked EDIT.
+     ======================================================================= -->
+<style>
+.nyz{
+  --bg:#FFFFFF; --s1:#FFFFFF; --s2:#FAF8FF; --s3:#F6F3FE;
+  --bd:#E4DEF7; --bd2:#D9D0F0;
+  --ink:#1B1033; --ink2:#4A3D6B; --ink3:#6B5E8A;
+  --brand:#6D28D9; --brand2:#8B5CF6; --onbrand:#FFFFFF; --brandink:#4C1D95;
+  --gain:#0F7A52; --gaink:#0B5F40; --gainfill:#A7F3D0;
+  --shadow:rgba(76,29,149,.42); --glow:rgba(109,40,217,.55);
+  all:initial; display:block; box-sizing:border-box;
+  background:var(--bg); color:var(--ink);
+  font-family:'DM Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  font-size:17px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+.nyz[data-theme="dark"]{
+  --bg:#130D22; --s1:#1B1333; --s2:#211841; --s3:#281D4C;
+  --bd:#3A2E63; --bd2:#4C3F80;
+  --ink:#F4F1FD; --ink2:#D2C8EC; --ink3:#AEA1D4;
+  --brand:#7C3AED; --brand2:#A78BFA; --onbrand:#FFFFFF; --brandink:#C4B5FD;
+  --gain:#34D399; --gaink:#D1FAE5; --gainfill:#14532D;
+  --shadow:rgba(0,0,0,.65); --glow:rgba(124,58,237,.55);
+}
+.nyz *, .nyz *::before, .nyz *::after{box-sizing:border-box;}
+.nyz p, .nyz h1, .nyz h2, .nyz h3, .nyz h4, .nyz ul, .nyz ol, .nyz figure{margin:0;}
+.nyz ul{padding:0; list-style:none;}
+.nyz a{color:inherit; text-decoration:none;}
+.nyz .wrap{max-width:1140px; margin:0 auto; padding:0 22px;}
+.nyz .num{font-variant-numeric:tabular-nums;}
+@media (prefers-reduced-motion:reduce){
+  .nyz *,.nyz *::before,.nyz *::after{animation:none!important;transition:none!important}
+}
+
+/* ---------- top bar ---------- */
+.nyz .bar{display:flex; align-items:center; gap:12px; padding:20px 0;
+  flex-wrap:wrap;}
+.nyz .mk{width:40px; height:40px; border-radius:12px; background:var(--s3);
+  border:1.5px solid var(--brand); color:var(--brand); display:flex;
+  align-items:center; justify-content:center; flex:0 0 auto;}
+.nyz .mk svg{width:22px; height:22px;}
+.nyz .wordmark{font-family:'Fraunces',Georgia,serif; font-weight:700;
+  font-size:1.2rem; letter-spacing:-.01em;}
+.nyz .wordmark span{color:var(--brand); }
+.nyz .bar .sp{flex:1 1 auto;}
+.nyz .tg{border:1px solid var(--bd2); background:var(--s1); color:var(--ink);
+  border-radius:10px; padding:9px 14px; font:inherit; font-size:.88rem;
+  font-weight:600; cursor:pointer;}
+.nyz .tg:hover{background:var(--s3);}
+
+/* ---------- hero ---------- */
+.nyz .hero{padding:48px 0 54px; border-bottom:1px solid var(--bd);}
+.nyz .eyebrow{display:inline-flex; align-items:center; gap:8px;
+  background:var(--s3); border:1px solid var(--bd); border-radius:999px;
+  padding:6px 14px; font-size:.82rem; font-weight:600; color:var(--brandink);
+  margin-bottom:20px;}
+.nyz .eyebrow i{width:7px; height:7px; border-radius:50%; background:var(--brand);
+  flex:0 0 auto;}
+.nyz h1{font-family:'Fraunces',Georgia,serif; font-weight:700;
+  font-size:clamp(2.1rem,5.2vw,3.5rem); line-height:1.08; letter-spacing:-.025em;
+  max-width:17ch;}
+.nyz h1 em{font-style:normal; color:var(--brand);}
+.nyz .lede{margin-top:18px; font-size:clamp(1rem,2.1vw,1.16rem);
+  color:var(--ink2); max-width:56ch;}
+.nyz .cta{display:flex; gap:12px; flex-wrap:wrap; margin-top:30px;
+  align-items:center;}
+.nyz .btn{display:inline-flex; align-items:center; gap:9px; border-radius:12px;
+  padding:14px 24px; font-weight:700; font-size:1rem; border:1px solid var(--bd2);
+  background:var(--s1); color:var(--ink);}
+.nyz .btn:hover{background:var(--s3);}
+.nyz .btn.go{background:var(--brand); border-color:var(--brand);
+  color:var(--onbrand); box-shadow:0 14px 32px -16px var(--glow);}
+.nyz .btn.go:hover{filter:brightness(1.08); background:var(--brand);}
+.nyz .price-note{font-size:.88rem; color:var(--ink3);}
+.nyz .price-note b{color:var(--ink);}
+
+/* ---------- stat strip ---------- */
+.nyz .stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:1px; background:var(--bd); border:1px solid var(--bd);
+  border-radius:16px; overflow:hidden; margin-top:40px;}
+.nyz .stats div{background:var(--s1); padding:18px 16px;}
+.nyz .stats b{display:block; font-family:'Fraunces',Georgia,serif;
+  font-size:1.65rem; font-weight:700; letter-spacing:-.02em; line-height:1;}
+.nyz .stats span{display:block; font-size:.8rem; color:var(--ink3);
+  margin-top:6px;}
+
+/* ---------- sections ---------- */
+.nyz section{padding:56px 0; border-bottom:1px solid var(--bd);}
+.nyz .shead{max-width:60ch; margin-bottom:30px;}
+.nyz h2{font-family:'Fraunces',Georgia,serif; font-weight:700;
+  font-size:clamp(1.5rem,3.4vw,2.05rem); letter-spacing:-.02em; line-height:1.15;}
+.nyz .shead p{margin-top:10px; color:var(--ink2);}
+
+/* ---------- mode cards ---------- */
+.nyz .modes{display:grid; grid-template-columns:repeat(auto-fit,minmax(248px,1fr));
+  gap:14px;}
+.nyz .mode{background:var(--s1); border:1px solid var(--bd); border-radius:16px;
+  padding:20px 19px;}
+.nyz .mode h3{font-size:1.02rem; font-weight:700; display:flex;
+  align-items:center; gap:9px;}
+.nyz .mode h3 i{font-style:normal; font-size:1.15rem; line-height:1;}
+.nyz .mode p{margin-top:8px; font-size:.92rem; color:var(--ink2);}
+.nyz .mode.feature{background:var(--s3); border-color:var(--bd2);}
+
+/* ---------- valuation detail ---------- */
+.nyz .split{display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  gap:34px; align-items:start;}
+.nyz .mlist{border:1px solid var(--bd); border-radius:16px; overflow:hidden;
+  background:var(--s1);}
+.nyz .mlist li{display:flex; align-items:baseline; gap:12px; padding:12px 17px;
+  border-bottom:1px solid var(--bd); font-size:.94rem;}
+.nyz .mlist li:last-child{border-bottom:none;}
+.nyz .mlist li b{flex:1 1 auto; font-weight:600;}
+.nyz .mlist li u{text-decoration:none; color:var(--ink3); font-size:.8rem;
+  font-variant-numeric:tabular-nums; white-space:nowrap;}
+.nyz .mlist li::before{content:""; width:7px; height:7px; border-radius:2px;
+  background:var(--brand2); flex:0 0 auto;}
+.nyz .pt{display:flex; gap:13px; margin-bottom:20px;}
+.nyz .pt:last-child{margin-bottom:0;}
+.nyz .pt i{width:28px; height:28px; border-radius:9px; background:var(--brand);
+  color:var(--onbrand); display:flex; align-items:center; justify-content:center;
+  font-style:normal; font-weight:700; font-size:.82rem; flex:0 0 auto;}
+.nyz .pt b{display:block; font-size:.98rem;}
+.nyz .pt p{font-size:.92rem; color:var(--ink2); margin-top:3px;}
+
+/* ---------- pricing ---------- */
+.nyz .pricewrap{display:flex; justify-content:center;}
+.nyz .card{background:var(--s1); border:1px solid var(--bd2); border-radius:20px;
+  padding:32px 30px; max-width:470px; width:100%;
+  box-shadow:0 26px 64px -42px var(--shadow);}
+.nyz .card .tag{font-size:.78rem; font-weight:700; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--ink3);}
+.nyz .card .amt{font-family:'Fraunces',Georgia,serif; font-weight:700;
+  font-size:3.2rem; letter-spacing:-.03em; line-height:1; margin:10px 0 4px;}
+.nyz .card .amt small{font-size:1rem; font-weight:600; color:var(--ink3);
+  font-family:'DM Sans',sans-serif; letter-spacing:0;}
+.nyz .card .sub{color:var(--ink3); font-size:.92rem;}
+.nyz .clist{margin:22px 0 26px;}
+.nyz .clist li{display:flex; gap:11px; align-items:flex-start; padding:7px 0;
+  font-size:.95rem;}
+.nyz .tick{width:19px; height:19px; border-radius:50%; background:var(--gainfill);
+  color:var(--gaink); display:flex; align-items:center; justify-content:center;
+  font-size:.7rem; font-weight:700; flex:0 0 auto; margin-top:3px;}
+.nyz .card .btn{width:100%; justify-content:center;}
+.nyz .fine{margin-top:14px; font-size:.82rem; color:var(--ink3);
+  text-align:center;}
+
+/* ---------- faq ---------- */
+.nyz .faq{display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr));
+  gap:13px;}
+.nyz .qa{background:var(--s2); border:1px solid var(--bd); border-radius:14px;
+  padding:18px 19px;}
+.nyz .qa b{display:block; font-size:.97rem; margin-bottom:6px;}
+.nyz .qa p{font-size:.91rem; color:var(--ink2);}
+
+/* ---------- footer ---------- */
+.nyz footer{padding:34px 0 44px;}
+.nyz .disc{font-size:.84rem; color:var(--ink3); line-height:1.65;
+  border-left:3px solid var(--bd2); padding-left:15px; max-width:76ch;}
+.nyz .disc b{color:var(--ink2);}
+.nyz .sig{margin-top:22px; font-size:.84rem; color:var(--ink3);}
+
+@media (max-width:900px){
+  .nyz .split{grid-template-columns:minmax(0,1fr); gap:26px;}
+  .nyz .stats{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:560px){
+  .nyz .wrap{padding:0 16px;}
+  .nyz section{padding:42px 0;}
+  .nyz .hero{padding:34px 0 42px;}
+  .nyz .btn{width:100%; justify-content:center;}
+  .nyz .card{padding:26px 20px;}
+}
+</style>
+
+<div class="nyz" id="nyzRoot">
+  <div class="wrap">
+
+    <!-- ===================== top bar ===================== -->
+    <div class="bar">
+      <div class="mk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 19V9"/><path d="M9.5 19V5"/><path d="M15 19v-7"/><path d="M20.5 19v-4"/></svg>
+      </div>
+      <div class="wordmark">NYZ<span>Trade</span></div>
+      <div class="sp"></div>
+      <button class="tg" id="nyzTheme" type="button">Dark</button>
+    </div>
+
+    <!-- ===================== hero ===================== -->
+    <div class="hero">
+      <div class="eyebrow"><i></i>One platform, one payment</div>
+      <h1>Screen the market, then <em>value what you find</em>.</h1>
+      <p class="lede">Eight analysis modes for NSE and BSE equities, from industry
+        screens and breakout scans through to a valuation desk that runs nine
+        methods side by side and shows you where they disagree.</p>
+      <div class="cta">
+        <!-- EDIT 1 of 3: your Streamlit app address -->
+        <a class="btn go" href="https://nyztrade-stock-valuation-tool.streamlit.app/" target="_blank" rel="noopener">
+          Open the platform
+        </a>
+        <a class="btn" href="#inside">See what is inside</a>
+        <span class="price-note"><b>&#8377;299</b> once &middot; 180 days &middot; 2 devices</span>
+      </div>
+
+      <div class="stats">
+        <!-- EDIT 2 of 3: confirm these two counts against your own database.
+             They are printed in the app's header; check them before publishing. -->
+        <div><b class="num">8,900+</b><span>NSE and BSE stocks</span></div>
+        <div><b class="num">117</b><span>industry categories</span></div>
+        <div><b class="num">9</b><span>valuation methods</span></div>
+        <div><b class="num">8</b><span>analysis modes</span></div>
+      </div>
+    </div>
+
+    <!-- ===================== modes ===================== -->
+    <section id="inside">
+      <div class="shead">
+        <h2>Eight modes, one workflow</h2>
+        <p>Find a candidate in a screener, then carry it straight through to a
+          valuation without retyping anything.</p>
+      </div>
+      <div class="modes">
+        <div class="mode">
+          <h3><i>&#127919;</i>Industry Screener</h3>
+          <p>Filter a whole industry on fundamentals, with six ready-made
+            strategies behind it.</p>
+        </div>
+        <div class="mode">
+          <h3><i>&#128197;</i>Earnings and Value</h3>
+          <p>Results due soon, ranked by what the numbers say the business is
+            worth.</p>
+        </div>
+        <div class="mode">
+          <h3><i>&#128240;</i>News Sentiment</h3>
+          <p>Which industries the headlines are turning on, scored against a
+            financial lexicon.</p>
+        </div>
+        <div class="mode">
+          <h3><i>&#128269;</i>LQ Lens</h3>
+          <p>Liquidity zones, order blocks and fair value gaps, on the timeframe
+            you choose.</p>
+        </div>
+        <div class="mode feature">
+          <h3><i>&#129518;</i>Valuation Desk</h3>
+          <p>Nine methods, 52 benchmarked industries, and the spread between
+            them shown rather than hidden.</p>
+        </div>
+        <div class="mode">
+          <h3><i>&#128200;</i>Individual Analysis</h3>
+          <p>One company in depth, with charts, data-quality warnings and a PDF
+            report.</p>
+        </div>
+        <div class="mode">
+          <h3><i>&#128202;</i>Industry Explorer</h3>
+          <p>What sits inside each category, and how the group has been
+            trading.</p>
+        </div>
+        <div class="mode">
+          <h3><i>&#127916;</i>Video Tutorials</h3>
+          <p>Recorded walkthroughs, so the platform explains itself rather than
+            waiting for you to work it out.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== valuation ===================== -->
+    <section>
+      <div class="shead">
+        <h2>The part most tools skip</h2>
+        <p>Nearly every screener will tell you a stock looks cheap. Far fewer
+          show you the working, and fewer still admit when their own methods
+          disagree.</p>
+      </div>
+      <div class="split">
+        <ul class="mlist">
+          <li><b>P/E on reported earnings</b><u>20%</u></li>
+          <li><b>Industry P/E</b><u>15%</u></li>
+          <li><b>Forward P/E</b><u>14%</u></li>
+          <li><b>Price to book</b><u>13%</u></li>
+          <li><b>EV / EBITDA</b><u>12%</u></li>
+          <li><b>PEG-implied P/E</b><u>8%</u></li>
+          <li><b>Graham Number</b><u>7%</u></li>
+          <li><b>Earnings Power</b><u>6%</u></li>
+          <li><b>Dividend Discount</b><u>5%</u></li>
+        </ul>
+        <div>
+          <div class="pt"><i>1</i><div><b>The spread is the finding</b>
+            <p>When the nine methods land far apart, the blend of them is false
+              precision. The desk says so, names the method that is out of line,
+              and leaves the judgement to you.</p></div></div>
+          <div class="pt"><i>2</i><div><b>Benchmarks you can argue with</b>
+            <p>52 industries across 10 sectors, each with its own P/E, P/B and
+              EV/EBITDA, scaled for company size. Every multiple is a starting
+              point you can override.</p></div></div>
+          <div class="pt"><i>3</i><div><b>Your figures, or the live ones</b>
+            <p>Pull a company from the database and the fields fill themselves,
+              or type everything by hand for a business the database has never
+              heard of.</p></div></div>
+          <div class="pt"><i>4</i><div><b>If you are wrong</b>
+            <p>A bear and bull case on the same arithmetic, so the number comes
+              with a range rather than on its own.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== pricing ===================== -->
+    <section>
+      <div class="shead" style="max-width:none;text-align:center;margin-left:auto;margin-right:auto;">
+        <h2>One payment. Nothing renews.</h2>
+        <p style="margin-left:auto;margin-right:auto;max-width:52ch;">No
+          subscription to cancel, no card kept on file, no tier above this one.</p>
+      </div>
+      <div class="pricewrap">
+        <div class="card">
+          <div class="tag">Full platform access</div>
+          <div class="amt num">&#8377;299 <small>once</small></div>
+          <div class="sub">180 days from the day you pay</div>
+          <ul class="clist">
+            <li><span class="tick">&#10003;</span><span>All eight modes, nothing held back for a higher tier</span></li>
+            <li><span class="tick">&#10003;</span><span>Nine valuation methods across 52 industries</span></li>
+            <li><span class="tick">&#10003;</span><span>Two devices, so your laptop and your phone both work</span></li>
+            <li><span class="tick">&#10003;</span><span>Video tutorials included</span></li>
+            <li><span class="tick">&#10003;</span><span>PDF reports you can keep or send on</span></li>
+            <li><span class="tick">&#10003;</span><span>Hosted and maintained, nothing to install</span></li>
+          </ul>
+          <!-- EDIT 3 of 3: same Streamlit address as above -->
+          <a class="btn go" href="https://nyztrade-stock-valuation-tool.streamlit.app/" target="_blank" rel="noopener">
+            Get access
+          </a>
+          <p class="fine">Payment is handled by Razorpay. You will be asked for
+            the email you paid with the first time you open the platform.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== faq ===================== -->
+    <section>
+      <div class="shead"><h2>Before you buy</h2></div>
+      <div class="faq">
+        <div class="qa"><b>Does it tell me what to buy?</b>
+          <p>No, and it is not built to. It does arithmetic on figures and
+            shows the working. Every assumption behind a number is yours to set
+            and yours to change.</p></div>
+        <div class="qa"><b>Where does the data come from?</b>
+          <p>Market data is pulled live when you run a screen. In the valuation
+            desk you can use that data or type your own, which is the point of
+            it being a desk rather than a feed.</p></div>
+        <div class="qa"><b>What happens after 180 days?</b>
+          <p>Access stops and nothing is charged. There is no auto-renewal,
+            because there is no subscription.</p></div>
+        <div class="qa"><b>Can I use it on my phone?</b>
+          <p>Yes. The licence covers two devices, and signing out of one frees
+            the slot for another.</p></div>
+        <div class="qa"><b>Is this SEBI registered advice?</b>
+          <p>No. NYZTrade is not a registered Research Analyst or Investment
+            Adviser, and nothing here is a recommendation. See the note
+            below.</p></div>
+        <div class="qa"><b>Something is not working.</b>
+          <p>Write to us and we will sort it out. Keep the Razorpay payment ID
+            to hand; it is how your access is looked up.</p></div>
+      </div>
+    </section>
+
+    <!-- ===================== footer ===================== -->
+    <footer>
+      <p class="disc"><b>Educational and research use only.</b> This platform
+        performs calculations on market data and on figures you supply. It does
+        not verify those figures, and it does not know anything about a company
+        beyond the numbers in front of it. Nothing it produces is investment
+        advice, a recommendation, or a price target. NYZTrade is not a
+        SEBI-registered Research Analyst or Investment Adviser. Verify every
+        figure against the company's own filings, and consult a qualified
+        adviser before acting. Past performance does not guarantee future
+        results.</p>
+      <p class="sig">NYZTrade Financial Solutions &middot; Kozhikode, Kerala</p>
+    </footer>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById("nyzRoot");
+  var btn = document.getElementById("nyzTheme");
+  if (!root || !btn) { return; }
+  btn.addEventListener("click", function () {
+    var dark = root.getAttribute("data-theme") === "dark";
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+    btn.textContent = dark ? "Dark" : "Light";
+  });
+})();
+</script>
+</body>
+</html>
